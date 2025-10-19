@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Resume Builder</title>
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        background: #f5f6fa;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+    }
+    h1 {
+        text-align: center;
+        color: #2f3640;
+    }
+    .container {
+        display: flex;
+        gap: 40px;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: 100%;
+        max-width: 1200px;
+    }
+    .form-container, .preview-container {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        flex: 1;
+        min-width: 300px;
+    }
+    input, textarea, select {
+        width: 100%;
+        margin: 8px 0;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid #dcdde1;
+        font-size: 14px;
+    }
+    button {
+        background: #40739e;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        margin-top: 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 16px;
+    }
+    button:hover {
+        background: #2f3640;
+    }
+    .resume-preview {
+        border: 2px dashed #dcdde1;
+        padding: 20px;
+        border-radius: 10px;
+        min-height: 400px;
+    }
+    .resume-preview h2, .resume-preview h3 {
+        margin: 5px 0;
+    }
+    .export-buttons {
+        margin-top: 15px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    /* Templates */
+    .template-classic { font-family: Georgia, serif; color: #2f3640; }
+    .template-modern { font-family: Arial, sans-serif; color: #40739e; }
+    .template-minimal { font-family: 'Segoe UI', sans-serif; color: #2d3436; border-left: 4px solid #40739e; padding-left: 10px; }
+</style>
+</head>
+<body>
+
+<h1>Ultimate Resume Builder</h1>
+<div class="container">
+    <div class="form-container">
+        <h2>Your Details</h2>
+        <input type="text" id="name" placeholder="Full Name">
+        <input type="text" id="title" placeholder="Professional Title">
+        <input type="text" id="email" placeholder="Email">
+        <input type="text" id="phone" placeholder="Phone">
+        <textarea id="summary" placeholder="Professional Summary"></textarea>
+        <textarea id="experience" placeholder="Experience (Job - Details)"></textarea>
+        <textarea id="education" placeholder="Education (Degree - Institution)"></textarea>
+        <textarea id="skills" placeholder="Skills (Comma separated)"></textarea>
+        <select id="template">
+            <option value="classic">Classic</option>
+            <option value="modern">Modern</option>
+            <option value="minimal">Minimal</option>
+        </select>
+        <button onclick="updatePreview()">Update Preview</button>
+    </div>
+    
+    <div class="preview-container">
+        <h2>Resume Preview</h2>
+        <div class="resume-preview template-classic" id="resume">
+            <h2>Full Name</h2>
+            <h3>Title</h3>
+            <p>Email | Phone</p>
+            <h3>Professional Summary</h3>
+            <p>Summary goes here...</p>
+            <h3>Experience</h3>
+            <p>Experience details...</p>
+            <h3>Education</h3>
+            <p>Education details...</p>
+            <h3>Skills</h3>
+            <p>Skills listed...</p>
+        </div>
+        <div class="export-buttons">
+            <button onclick="exportPDF()">Export as PDF</button>
+            <button onclick="exportWord()">Export as Word</button>
+            <button onclick="window.print()">Print</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+    function updatePreview() {
+        const name = document.getElementById('name').value || 'Full Name';
+        const title = document.getElementById('title').value || 'Title';
+        const email = document.getElementById('email').value || 'Email';
+        const phone = document.getElementById('phone').value || 'Phone';
+        const summary = document.getElementById('summary').value || 'Professional Summary details...';
+        const experience = document.getElementById('experience').value || 'Experience details...';
+        const education = document.getElementById('education').value || 'Education details...';
+        const skills = document.getElementById('skills').value || 'Skills listed...';
+
+        const resume = document.getElementById('resume');
+        resume.querySelector('h2').innerText = name;
+        resume.querySelector('h3').innerText = title;
+        resume.querySelector('p').innerText = `${email} | ${phone}`;
+        const paragraphs = resume.querySelectorAll('p');
+        paragraphs[1].innerText = summary;
+        paragraphs[2].innerText = experience;
+        paragraphs[3].innerText = education;
+        paragraphs[4].innerText = skills;
+
+        // Apply template
+        const template = document.getElementById('template').value;
+        resume.className = 'resume-preview template-' + template;
+    }
+
+    function exportPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        const resume = document.getElementById('resume').innerText;
+        const lines = resume.split('\n');
+        let y = 10;
+        lines.forEach(line => {
+            doc.text(line, 10, y);
+            y += 10;
+        });
+        doc.save('resume.pdf');
+    }
+
+    function exportWord() {
+        const header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' "+
+                       "xmlns:w='urn:schemas-microsoft-com:office:word' "+
+                       "xmlns='http://www.w3.org/TR/REC-html40'>"+
+                       "<head><title>Resume</title></head><body>";
+        const footer = "</body></html>";
+        const sourceHTML = header + document.getElementById('resume').outerHTML + footer;
+        const blob = new Blob(['\ufeff', sourceHTML], { type: 'application/msword' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'resume.doc';
+        link.click();
+    }
+</script>
+
+</body>
+</html>
